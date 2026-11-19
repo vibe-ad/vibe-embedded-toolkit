@@ -1,0 +1,88 @@
+name: Validate and release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PLUGIN_DIR: embedded-toolkit
+  CLAUDE_CODE_VERSION: "2.1.328"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+
+      - name: Install Claude Code
+        run: npm install --global "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+
+      - name: Validate marketplace
+        run: claude plugin validate . --strict
+
+      - name: Validate plugin
+        run: claude plugin validate "$PLUGIN_DIR" --strict
+
+  version-bump:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Require a version bump when the plugin changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          manifest="$PLUGIN_DIR/.claude-plugin/plugin.json"
+          if git diff --quiet "$BASE_SHA" HEAD -- "$PLUGIN_DIR"; then
+            echo "No change under $PLUGIN_DIR, no version bump needed."
+            exit 0
+          fi
+          head_version=$(jq -r .version "$manifest")
+          if ! base_version=$(git show "$BASE_SHA:$manifest" 2>/dev/null | jq -r .version); then
+            echo "No plugin manifest on the base branch, first version is $head_version."
+            exit 0
+          fi
+          highest=$(printf '%s\n%s\n' "$base_version" "$head_version" | sort -V | tail -n 1)
+          if [ "$head_version" = "$base_version" ] || [ "$highest" != "$head_version" ]; then
+            echo "::error file=$manifest::Invalid plugin version $head_version: the version in $manifest must be higher than the current version $base_version."
+            exit 1
+          fi
+          echo "Version bumped from $base_version to $head_version."
+
+  release:
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Tag and publish the plugin version if not released yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(jq -r .version "$PLUGIN_DIR/.claude-plugin/plugin.json")"
+          if git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag is already released, nothing to do."
+            exit 0
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
+          echo "Released $tag."
