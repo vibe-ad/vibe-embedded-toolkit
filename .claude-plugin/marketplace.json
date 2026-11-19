@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "vibe-embedded-toolkit",
+  "owner": {
+    "name": "Vibe.co"
+  },
+  "metadata": {
+    "description": "AI agent skills to embed Vibe UI components in a partner's own product",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "vibe-embedded-toolkit",
+      "displayName": "Vibe Embedded Toolkit",
+      "description": "Skills to wire the Vibe token bridge and client layer, and to build embeddable Vibe business UI components inside a partner's product. Installs the Vibe Developer Platform skills as a dependency.",
+      "category": "development",
+      "tags": [
+        "vibe",
+        "vibe-ad",
+        "developer-platform",
+        "api",
+        "embedded",
+        "ui-components"
+      ],
+      "homepage": "https://developers.vibe.co/",
+      "repository": "https://github.com/vibe-ad/vibe-embedded-toolkit",
+      "license": "MIT",
+      "source": "./embedded-toolkit",
+      "dependencies": ["vibe-developers-toolkit"]
+    },
+    {
+      "name": "vibe-developers-toolkit",
+      "displayName": "Vibe Developers Toolkit",
+      "description": "Build and operate partner integrations for the Vibe Developer Platform (vibeco-developers-* skills, from vibe-ad/skills).",
+      "category": "development",
+      "tags": ["vibe", "vibe-ad", "developer-platform", "api"],
+      "homepage": "https://developers.vibe.co/",
+      "repository": "https://github.com/vibe-ad/skills",
+      "license": "MIT",
+      "source": {
+        "source": "github",
+        "repo": "vibe-ad/skills"
+      }
+    }
+  ]
+}
