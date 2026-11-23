@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "vibe-embedded-toolkit",
   "displayName": "Vibe Embedded Toolkit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Skills to wire the Vibe token bridge and client layer, and to build embeddable Vibe business UI components inside a partner's product.",
   "author": {
     "name": "Vibe.co",

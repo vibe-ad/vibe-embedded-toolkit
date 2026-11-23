@@ -39,6 +39,7 @@ Once installed, Claude triggers the skills from context, or you invoke them as s
 ```
 /vibeco-embed-auth
 /vibeco-embed-component-building
+/vibeco-embed-reporting-dashboard
 ```
 
 ## Repository Layout
@@ -68,7 +69,9 @@ vibe-embedded-toolkit/
 │   └── skills/                      # One directory per skill, discovered automatically
 │       ├── vibeco-embed-auth/
 │       │   └── SKILL.md
-│       └── vibeco-embed-component-building/
+│       ├── vibeco-embed-component-building/
+│       │   └── SKILL.md
+│       └── vibeco-embed-reporting-dashboard/
 │           └── SKILL.md
 ├── LICENSE
 └── README.md
@@ -82,6 +85,7 @@ vibe-embedded-toolkit/
 |---|---|
 | `vibeco-embed-auth` | Set up the token bridge (server-side token minting and refresh) and the browser client layer (token provider, typed Vibe client) that embedded Vibe UI components depend on. Run it first. |
 | `vibeco-embed-component-building` | Build an embeddable Vibe business UI component (channel selector, location picker, audience picker, creative uploader, strategy form…) that owns its Vibe data and follows the host project's look. |
+| `vibeco-embed-reporting-dashboard` | Build a reporting dashboard (KPI totals, chart with a user-chosen granularity, breakdowns, filters, freshness, insights, export) on top of the Vibe reporting API. Use with `vibeco-embed-component-building`. |
 
 ### vibe-developers-toolkit (dependency)
 
