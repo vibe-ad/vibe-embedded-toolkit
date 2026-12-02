@@ -1,12 +1,34 @@
 # Vibe Embedded Toolkit
 
-Claude Code plugin marketplace for the Vibe Developer Platform embedded toolkit: skills to embed Vibe UI components in a partner's own product.
+Embed Vibe in your app. This toolkit gives you two things to bring Vibe's CTV advertising into your own product:
 
-## Installation
+| | What it does |
+| --- | --- |
+| [Claude Code plugin](#claude-code-plugin) | AI agent skills that build the integration with you: authentication, Vibe features as components of your app, reporting dashboards. |
+| [Server SDK](#server-sdk) | [`@vibe-ad/embedded-sdk`](sdk/), a Node.js SDK that mints your users' Vibe tokens and manages their access to Vibe accounts. |
+
+## How this repository is organized
+
+```
+vibe-embedded-toolkit/
+├── .claude-plugin/
+│   └── marketplace.json    # Marketplace: lists the plugins Claude Code can install
+├── embedded-toolkit/       # Plugin vibe-embedded-toolkit
+│   └── skills/             # The vibeco-embed-* skills
+└── sdk/                    # npm package @vibe-ad/embedded-sdk
+```
+
+- **Marketplace** (`.claude-plugin/marketplace.json`): the catalog Claude Code reads when you add this repository with `/plugin marketplace add`. It lists both plugins.
+- **Plugin** (`embedded-toolkit/`): the `vibeco-embed-*` skills. It installs the Vibe Developer Platform skills of [vibe-ad/skills](https://github.com/vibe-ad/skills) as a dependency.
+- **SDK** (`sdk/`): the server-side Node.js package, published to npm on its own and usable without Claude Code.
+
+## Claude Code plugin
+
+### Installation
 
 Installation is a two-step process: first register the marketplace, then install the plugin.
 
-### Step 1: Register the marketplace
+#### Step 1: Register the marketplace
 
 This downloads the plugin catalog but does not activate any plugin yet.
 
@@ -14,7 +36,7 @@ This downloads the plugin catalog but does not activate any plugin yet.
 /plugin marketplace add vibe-ad/vibe-embedded-toolkit
 ```
 
-### Step 2: Install the plugin
+#### Step 2: Install the plugin
 
 ```bash
 /plugin install vibe-embedded-toolkit@vibe-embedded-toolkit
@@ -26,13 +48,13 @@ You can also browse and install plugins interactively with `/plugin` and navigat
 
 Plugins install to **user scope** (`~/.claude/`) by default, so they are available across all your projects.
 
-### Alternative: npx add-skill
+#### Alternative: npx add-skill
 
 ```bash
 npx add-skill vibe-ad/vibe-embedded-toolkit
 ```
 
-## Usage
+### Usage
 
 Once installed, Claude triggers the skills from context, or you invoke them as slash commands:
 
@@ -42,58 +64,43 @@ Once installed, Claude triggers the skills from context, or you invoke them as s
 /vibeco-embed-reporting-dashboard
 ```
 
-## Repository Layout
-
-The marketplace lists two plugins. Only `vibe-embedded-toolkit` lives in this repository; `vibe-developers-toolkit` is fetched from [vibe-ad/skills](https://github.com/vibe-ad/skills) and installed as its dependency.
-
-```mermaid
-flowchart LR
-    M["Marketplace<br/><b>vibe-embedded-toolkit</b><br/><code>.claude-plugin/marketplace.json</code>"]
-    E["Plugin<br/><b>vibe-embedded-toolkit</b><br/><code>./embedded-toolkit</code>"]
-    D["Plugin<br/><b>vibe-developers-toolkit</b><br/><code>github: vibe-ad/skills</code>"]
-    M --> E
-    M --> D
-    E -. depends on .-> D
-```
-
-```
-vibe-embedded-toolkit/
-├── .claude-plugin/
-│   └── marketplace.json             # Marketplace registry: every plugin must be listed here
-├── .github/
-│   └── workflows/
-│       └── validate-release.yml     # Validates on every push, publishes a GitHub release on version tags
-├── embedded-toolkit/                # The vibe-embedded-toolkit plugin
-│   ├── .claude-plugin/
-│   │   └── plugin.json              # Plugin manifest: holds the plugin version
-│   └── skills/                      # One directory per skill, discovered automatically
-│       ├── vibeco-embed-auth/
-│       │   └── SKILL.md
-│       ├── vibeco-embed-component-building/
-│       │   └── SKILL.md
-│       └── vibeco-embed-reporting-dashboard/
-│           └── SKILL.md
-├── LICENSE
-└── README.md
-```
-
-## Plugins
-
-### vibe-embedded-toolkit
+### Skills
 
 | Skill | Description |
 |---|---|
-| `vibeco-embed-auth` | Set up the token bridge (server-side token minting and refresh) and the browser client layer (token provider, typed Vibe client) that embedded Vibe UI components depend on. Run it first. |
-| `vibeco-embed-component-building` | Build an embeddable Vibe business UI component (channel selector, location picker, audience picker, creative uploader, strategy form…) that owns its Vibe data and follows the host project's look. |
+| `vibeco-embed-auth` | Set up the token bridge (server-side token minting and refresh) and the browser client layer (token provider, typed Vibe client) that everything Vibe embedded in your app depends on. Run it first. |
+| `vibeco-embed-component-building` | Build a Vibe feature into your app as a UI component (channel selector, location picker, audience picker, creative uploader, strategy form…) that owns its Vibe data and follows your app's look. |
 | `vibeco-embed-reporting-dashboard` | Build a reporting dashboard (KPI totals, chart with a user-chosen granularity, breakdowns, filters, freshness, insights, export) on top of the Vibe reporting API. Use with `vibeco-embed-component-building`. |
 
-### vibe-developers-toolkit (dependency)
+#### Vibe Developer Platform skills (installed as a dependency)
 
 The `vibeco-developers-*` skills (app setup, auth, API client, CLI, audiences, schema mapping, API key migration). See [vibe-ad/skills](https://github.com/vibe-ad/skills).
 
-## Releasing
+## Server SDK
 
-The plugin version lives only in `embedded-toolkit/.claude-plugin/plugin.json` (semver). Users receive a change only when this version changes.
+```bash
+npm install @vibe-ad/embedded-sdk
+```
 
-1. Bump `version` in `embedded-toolkit/.claude-plugin/plugin.json` in the pull request that changes the plugin. The `version-bump` CI job fails a pull request that changes `embedded-toolkit/` without raising this version.
-2. Merge the pull request. On `main`, the `validate` job runs `claude plugin validate`, then the `release` job creates the `v<version>` tag and its GitHub release. Nothing to tag by hand.
+```ts
+import { VibeServerClient } from '@vibe-ad/embedded-sdk';
+
+const vibe = new VibeServerClient({
+  clientId: process.env.VIBE_CLIENT_ID!,
+  clientSecret: process.env.VIBE_CLIENT_SECRET!,
+  baseUrl: 'https://api.vibe.co',
+  scopes: ['account:read', 'account:write' /* , the scopes your app needs */],
+});
+
+const token = await vibe.getExternalToken(userId, accountId);
+```
+
+It runs on your server only, with Node.js 22.12 or later. See the [SDK README](sdk/README.md) for its full API, errors and caching.
+
+## Contributing
+
+To work on the toolkit itself (repository layout, checks, releases), see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE)
