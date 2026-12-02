@@ -1,6 +1,6 @@
 {
   "name": "@vibe-ad/embedded-sdk",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Embed Vibe in your app: server-side Node.js SDK for the Vibe Developer Platform, with app tokens, per-user sub-tokens and access management for your users.",
   "keywords": [
     "vibe",
