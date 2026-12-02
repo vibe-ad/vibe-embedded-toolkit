@@ -5,6 +5,9 @@ on:
     paths:
       - 'sdk/**'
       - '.github/workflows/sdk.yaml'
+      - '.github/workflows/sdk-release.yaml'
+      - 'release-please-config.json'
+      - '.release-please-manifest.json'
 
 concurrency:
   group: sdk-${{ github.ref }}
@@ -44,3 +47,6 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Check the published package
+        run: npm run check:package

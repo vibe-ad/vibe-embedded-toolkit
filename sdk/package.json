@@ -1,25 +1,72 @@
 {
-  "name": "vibe-embedded-sdk",
+  "name": "@vibe-ad/embedded-sdk",
   "version": "0.0.0",
-  "private": true,
+  "description": "Embed Vibe in your app: server-side Node.js SDK for the Vibe Developer Platform, with app tokens, per-user sub-tokens and access management for your users.",
+  "keywords": [
+    "vibe",
+    "vibe.co",
+    "ctv",
+    "advertising",
+    "developer-platform",
+    "embedded",
+    "oauth2",
+    "sdk"
+  ],
+  "homepage": "https://github.com/vibe-ad/vibe-embedded-toolkit/tree/main/sdk#readme",
+  "bugs": {
+    "url": "https://github.com/vibe-ad/vibe-embedded-toolkit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vibe-ad/vibe-embedded-toolkit.git",
+    "directory": "sdk"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Vibe.co",
+    "url": "https://www.vibe.co/"
+  },
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
   "engines": {
     "node": ">=22.12.0"
   },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/",
+    "@vibe-ad:registry": "https://registry.npmjs.org/"
+  },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings .",
     "lint:fix": "oxlint --deny-warnings --fix .",
     "format": "oxfmt --write \"**/*.{ts,mts,json}\"",
     "format:check": "oxfmt --check \"**/*.{ts,mts,json}\"",
+    "check:package": "publint --strict && attw --pack . --profile esm-only",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
     "@types/node": "22.19.1",
     "oxfmt": "0.70.0",
     "oxlint": "1.85.0",
+    "publint": "0.3.25",
     "typescript": "5.9.3",
     "vitest": "5.1.0"
   }
