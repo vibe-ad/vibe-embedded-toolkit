@@ -33,6 +33,8 @@ vibe-embedded-toolkit/
 │       │   └── SKILL.md
 │       ├── vibeco-embed-component-building/
 │       │   └── SKILL.md
+│       ├── vibeco-embed-server-sdk/
+│       │   └── SKILL.md
 │       └── vibeco-embed-reporting-dashboard/
 │           └── SKILL.md
 ├── sdk/                             # The @vibe-ad/embedded-sdk npm package

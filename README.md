@@ -60,6 +60,7 @@ Once installed, Claude triggers the skills from context, or you invoke them as s
 
 ```
 /vibeco-embed-auth
+/vibeco-embed-server-sdk
 /vibeco-embed-component-building
 /vibeco-embed-reporting-dashboard
 ```
@@ -68,7 +69,8 @@ Once installed, Claude triggers the skills from context, or you invoke them as s
 
 | Skill | Description |
 |---|---|
-| `vibeco-embed-auth` | Set up the token bridge (server-side token minting and refresh) and the browser client layer (token provider, typed Vibe client) that everything Vibe embedded in your app depends on. Run it first. |
+| `vibeco-embed-auth` | Set up the token bridge (per-user sub-tokens minted on the server, access grants for your users) and the browser client layer (token provider, typed Vibe client) that everything Vibe embedded in your app depends on. Run it first. |
+| `vibeco-embed-server-sdk` | Use the [server SDK](#server-sdk) (`VibeServerClient`, Node.js) to mint sub-tokens and manage your users' access, instead of the raw HTTP contract. Tokens and access only: business calls stay in the browser client layer. Chosen from `vibeco-embed-auth`. |
 | `vibeco-embed-component-building` | Build a Vibe feature into your app as a UI component (channel selector, location picker, audience picker, creative uploader, strategy form…) that owns its Vibe data and follows your app's look. |
 | `vibeco-embed-reporting-dashboard` | Build a reporting dashboard (KPI totals, chart with a user-chosen granularity, breakdowns, filters, freshness, insights, export) on top of the Vibe reporting API. Use with `vibeco-embed-component-building`. |
 
