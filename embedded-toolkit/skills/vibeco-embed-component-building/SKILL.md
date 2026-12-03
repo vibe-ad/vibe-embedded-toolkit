@@ -1,6 +1,6 @@
 ---
 name: vibeco-embed-component-building
-description: Build an embeddable Vibe business UI component inside a partner's own product, such as a TV channel selector, a location picker, an audience list or picker, a creative uploader, or a strategy form. The component owns its Vibe data fetching, cache and state, while its look follows the host project's own UI standards. Framework-agnostic rules to separate data access, component logic and view, define a value/onChange contract, classify and cache Vibe data, handle reads before display and writes on user action, and cover loading, empty, error and disconnected states. Every Vibe call goes through the project's Vibe client layer. Use when asked to build, generate, or refactor any embedded Vibe UI component. NOT for the token endpoint, browser token provider or Vibe client layer themselves (use vibeco-embed-auth), and NOT for server-side integrations with no UI (use vibeco-developers-api-client).
+description: Build an embeddable Vibe business UI component inside a partner's product, such as a channel selector, a location picker, an audience picker, a creative uploader or a strategy form, with its Vibe data, cache and state, with a look that follows the host's own design system. Covers the data/logic/view split, the value/onChange contract, caching, writes on user action, and the loading, empty, error and disconnected states. Use to build, generate or refactor any embedded Vibe component. Needs the client layer of vibeco-embed-auth.
 license: MIT
 ---
 
@@ -18,7 +18,7 @@ Before writing any component code, check that the client layer exists and works:
 
 1. Search the codebase for it: a module that calls `api.vibe.co`, sends `X-Vibe-Revision`, and reads its token from a `VibeTokenProvider` (`getAccessToken`, `invalidate`).
 2. Confirm it exposes the operations the component needs as typed functions, with abort support and pagination, or that you can add them there.
-3. Confirm it turns failures into typed errors with a `kind` (`disconnected`, `unauthorized`, `forbidden`, `validation`, `not_found`, `rate_limited`, `transient`).
+3. Confirm it turns every failure, token failures included, into typed errors with a `kind` (`disconnected`, `no_access`, `unauthorized`, `forbidden`, `validation`, `not_found`, `rate_limited`, `transient`).
 4. Confirm it exposes the pinned revision, an identifier of the current installation or tenant, and a sign-out or tenant-switch event.
 5. For an upload component, confirm it has an upload helper for that flow.
 
@@ -27,6 +27,7 @@ If the client layer is missing or incomplete, stop and use `vibeco-embed-auth` t
 These rules hold for every component:
 
 - Components never call `fetch`, an HTTP library or an SDK against `api.vibe.co` directly, and never build an `Authorization` header.
+- The Vibe server SDK (`VibeServerClient`) only mints tokens and manages access on the partner's server. It is never a way to fetch component data: do not import it in a component, and do not load component data through a server route, server component, server action or loader that calls Vibe. Component data comes from the client layer, in the browser.
 - Components never read, store or pass tokens. They do not import the token provider. They receive the client layer the way the host shares services.
 - When a component needs an operation the client layer does not have, add it to the client layer, following `vibeco-embed-auth`. Do not inline it in the component.
 - Components never retry on their own what the client layer already retries (`invalid_token`, `429`, transient failures). A retry button in an error state is fine.
@@ -40,7 +41,7 @@ Resolve these through `https://developers.vibe.co/llms.txt` before writing code.
 - `https://developers.vibe.co/docs/api-concepts.md`
 - `https://developers.vibe.co/docs/pagination-rules.md`
 
-List the scopes the component's operations need and check that the browser token carries them (see `vibeco-embed-auth`, rule 6). If a scope is missing, tell the user instead of working around it.
+List the scopes the component's operations need and check that the browser token carries them (see `vibeco-embed-auth`, rule 6). If a scope is missing, tell the user instead of working around it. The browser token is usually a sub-token limited to one account and to the signed-in user's advertisers: never build a component that needs `account:read`, `account:write` or every advertiser of the account (creating an advertiser, for example) unless the user confirmed the single-access case.
 
 If the API has no operation for something the component should do, say so and leave that part out. Do not call undocumented endpoints, and do not fake the data.
 
@@ -113,12 +114,19 @@ When a click or a submit changes something in Vibe:
 
 ## States every component handles
 
+The client layer rejects with one typed error, whose `kind` already says what happened, including when no token could be obtained. The logic part turns it into a state:
+
+- Map `kind` to a state in **one function** of the logic part, shared by all its queries and actions. Do not write a `try`/`catch` with its own message around each call, and do not branch on HTTP statuses or error bodies.
+- Handle every rejection. Each query and action catches the client layer's errors and stores them as state, so no promise rejection goes unhandled and nothing reaches the console as an uncaught error. Ignore abort errors.
+- Never fall back to a generic "Something went wrong" for a known `kind`, and never leave a loader running after a failure: every failure ends in one of the states below.
+
 - **Loading:** a skeleton or spinner in the host's style.
 - **Empty:** a message explaining what is missing, and the next step when there is one.
-- **Error:** kinds `transient` and `rate_limited` get a message and a retry action; kind `unauthorized` gets a message without retry. Never show raw API error bodies.
-- **Not found:** kind `not_found`, for example a strategy deleted elsewhere. Show it as missing, not as an error.
-- **Disconnected:** kind `disconnected`, the Vibe installation needs reconnecting. Show a "connect Vibe" state, or let the host handle it through a callback. Do not retry in a loop.
-- **Forbidden:** kind `forbidden`, the token lacks a scope. Explain that the feature is unavailable, and do not retry.
+- **Error:** kinds `transient` and `rate_limited` get a message and a retry action; kind `unauthorized` gets a "sign in again" message without retry. Never show raw API error bodies.
+- **Not found:** kind `not_found`, for example a strategy deleted elsewhere, or a resource outside the user's grant. Show it as missing, not as an error.
+- **Disconnected:** kind `disconnected`, the Vibe installation needs reconnecting or fixing, for example a wrong client secret on the server. Say that Vibe cannot be reached right now, with a "connect Vibe" action or a callback the host handles. Do not retry in a loop.
+- **No access:** kind `no_access`, the signed-in user has no Vibe access on this account. Show a "no access, ask your administrator" state, and do not retry.
+- **Forbidden:** kind `forbidden`, the token lacks a scope or the action needs more than the user's grant. Explain that the feature is unavailable, and do not retry.
 - **Partial:** some data loaded and some failed, for example one page of results. Show what loaded, and offer a retry for the rest.
 
 ## Workflow
@@ -134,9 +142,9 @@ When a click or a submit changes something in Vibe:
 
 ## Tests
 
-- **Logic:** test with a mocked client layer, not mocked HTTP. Cover the mapping between the API shape and the value, selection changes, derived view data, validation, cache invalidation after writes, polling start and stop, and every state in the list above.
+- **Logic:** test with a mocked client layer, not mocked HTTP. Cover the mapping between the API shape and the value, selection changes, derived view data, validation, cache invalidation after writes, polling start and stop, and every state in the list above: make the mocked client layer reject with each `kind`, and check the state it gives and that no rejection is left unhandled.
 - **View:** use the host's component testing tool. Check that the view renders each state and calls the right action on user events.
-- **Boundary:** search the component's files for `api.vibe.co`, `Authorization`, `fetch(` and token provider imports. None should appear outside the client layer.
+- **Boundary:** search the component's files for `api.vibe.co`, `Authorization`, `fetch(`, `VibeServerClient` and token provider imports. None should appear outside the client layer, and no server route should load the component's data from Vibe.
 - Keep live credentials out of automated tests. Any manual check against the live API happens in the partner's dedicated test advertiser, after showing the user the operation and its request body and getting their confirmation.
 
 ## Handoff
