@@ -97,7 +97,7 @@ const vibe = new VibeServerClient({
 const token = await vibe.getExternalToken(userId, accountId);
 ```
 
-It runs on your server only, with Node.js 22.12 or later. See the [SDK README](sdk/README.md) for its full API, errors and caching.
+It runs on your server only, with Node.js 22.12 or later. See the [SDK README](sdk/README.md) for its full API, errors and caching, and the [sub-tokens guide](https://developers.vibe.co/v2027-01-01/docs/give-your-users-their-own-token-sub-tokens) of the developer docs for the HTTP flow it wraps.
 
 ## Contributing
 
