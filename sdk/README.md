@@ -4,6 +4,8 @@ Embed Vibe in your app. This server-side TypeScript SDK for the [Vibe Developer 
 
 It holds the app's client secret: run it on a server only, never in a browser, an edge runtime exposed to users, or any bundle shipped to the client.
 
+The SDK wraps the HTTP flow of the guide [Give your users their own token (sub-tokens)](https://developers.vibe.co/v2027-01-01/docs/give-your-users-their-own-token-sub-tokens): read it for the model behind `ext_id`, sub-tokens and access (what a sub-token can reach, how access changes apply, the errors), or to implement the same flow without the SDK, in another language.
+
 ## Requirements
 
 - Node.js 22.12 or later.
